@@ -1,0 +1,17 @@
+:root { font-family:system-ui,sans-serif; color-scheme:dark; background:#10191d; color:#eef8f5 }
+body { margin:0 }
+main { max-width:70rem; padding:clamp(1rem,4vw,3rem); margin:auto }
+header { margin-bottom:1.65rem }
+h1 { font-size:clamp(2.7rem,8vw,4.6rem); margin:0; letter-spacing:-.065em }
+p { color:#b8cece; margin:.25rem 0 1rem }
+#enter { font:inherit; font-weight:650; border:0; border-radius:.45rem; padding:.55rem .85rem;
+  background:#70e0bd; color:#132723; cursor:pointer }
+#enter:disabled { opacity:.45; cursor:default }
+#xr-status { margin-inline-start:.6rem; font-size:.85rem; color:#b8cece }
+.demo { display:grid; grid-template-columns:minmax(0,2fr) minmax(14rem,1fr); gap:1rem; align-items:start }
+.events { border:1px solid #456069; border-radius:.45rem; background:#172329; padding:1rem }
+.events h2 { margin:0; font-size:1rem }
+.events ol { padding:0 0 0 1.3rem; margin:.6rem 0 0; min-height:6rem; max-height:19rem; overflow:auto;
+  color:#b8cece; font:.82rem/1.65 ui-monospace,monospace; overflow-wrap:anywhere }
+#scene canvas { position:fixed; width:1px; height:1px; bottom:0; right:0 }
+@media (max-width:44rem) { .demo { grid-template-columns:minmax(0,1fr) } }

@@ -1,0 +1,14 @@
+{
+  "name": "tactile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "release": "node scripts/release.js",
+    "test:browser": "node scripts/browser-smoke.js"
+  },
+  "devDependencies": {
+    "three": "0.170.0"
+  }
+}
