@@ -50,12 +50,21 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width:960, height:900, deviceScaleFactor:1, mobile:false });
   await send('Page.navigate', {url:page.href});
   for (let i = 0; i < 80 && !await run("!!document.querySelector('#controls > div')"); i++) await new Promise(r => setTimeout(r, 100));
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(await run("document.querySelector('#tactile-version').innerText"), `Version ${version}`);
   await run(`
     window.root = document.querySelector('#controls > div').shadowRoot;
     window.button = name => [...root.querySelectorAll('button')].find(el => el.textContent === name);
     window.box = el => { const r = el.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; };
     window.logs = () => [...document.querySelectorAll('#log li')].map(el => el.textContent);
   `);
+  assert.equal(await run(`(() => {
+    const checkbox = root.querySelector('[role=checkbox]');
+    const label = checkbox.querySelector('.checkbox-label');
+    const box = checkbox.querySelector('.checkbox-box');
+    return label.textContent === 'Show guides' &&
+      box.getBoundingClientRect().left > label.getBoundingClientRect().right;
+  })()`), true);
   const mouse = (type, [x,y]) => send('Input.dispatchMouseEvent', {type, x, y, button:type === 'mouseMoved' ? 'none' : 'left', buttons:type === 'mouseReleased' ? 0 : 1, clickCount:1});
   const ping = await run("box(button('Ping'))");
   const away = [680, ping[1]];
@@ -91,25 +100,36 @@ try {
   assert.equal(await run("root.querySelector('output').textContent"),'60%');
   assert.deepEqual(await run(`(async () => {
     const THREE = await import('./node_modules/three/build/three.module.js');
-    const { UIModel, HTMLRenderer, XRRenderer } = await import('./versions/0.1.0/index.js');
+    const { UIModel, HTMLRenderer, XRRenderer } = await import('./versions/current/index.js');
     const model = new UIModel({ id: 'toggle', type: 'checkbox', label: 'Shared' });
     const target = document.body.appendChild(document.createElement('section'));
     const html = new HTMLRenderer(model, target);
     const xr = new XRRenderer(model, THREE);
     const [button] = xr.views.get(model.root).buttons;
-    const color = () => button.face.material.color.getHexString();
     const control = html.shadow.querySelector('button');
+    const caption = control.querySelector('.checkbox-label');
+    const box = control.querySelector('.checkbox-box');
+    const layout = getComputedStyle(control).textAlign === 'left' &&
+      caption.getBoundingClientRect().right < box.getBoundingClientRect().left &&
+      getComputedStyle(box).borderRadius === '0px' &&
+      button.label.align === 'left' && button.outline.position.x > button.label.mesh.position.x;
+    const accentOutline = () => getComputedStyle(box).borderTopColor === 'rgb(112, 224, 189)' &&
+      button.outline.material.color.getHexString() === '70e0bd' &&
+      button.outline.geometry.getAttribute('color')?.array.every(channel => channel === 1);
+    const initiallyEmpty = box.textContent === '' && !button.checkmark.mesh.visible && accentOutline();
     control.click();
-    const selected = color() === '70e0bd';
+    const selected = control.getAttribute('aria-checked') === 'true' &&
+      box.textContent === '✓' && button.checkmark.mesh.visible && accentOutline();
     const origin = new THREE.Vector3(0, 0, 1);
     const forward = new THREE.Vector3(0, 0, -1);
     xr.updatePointer('controller', origin, forward, true);
     xr.updatePointer('controller', origin, forward, false);
-    const unchecked = control.getAttribute('aria-checked') === 'false';
+    const unchecked = control.getAttribute('aria-checked') === 'false' &&
+      box.textContent === '' && !button.checkmark.mesh.visible;
     html.dispose();
     xr.dispose();
-    return [selected, unchecked, target.childElementCount];
-  })()`), [true, true, 0]);
+    return [layout, initiallyEmpty, selected, unchecked, target.childElementCount];
+  })()`), [true, true, true, true, 0]);
   console.log('Chrome smoke passed: mouse activation and cancellation, slider capture and commit, programmatic values, visibility, radio keyboard, 360px layout, touch, reset, cross-renderer synchronization and disposal.');
 } finally {
   socket?.close();

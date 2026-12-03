@@ -4,7 +4,8 @@ Tactile is a build-free ES module UI library with a shared model and separate HT
 
 ## Working in this repository
 
-- Edit library code in `src/`. The root demo and `demo/` use the pinned release in `versions/0.1.0/`. Run `node scripts/release.js` to refresh an unpublished snapshot after source changes. Once a version is published, create a new version for library changes and update demo imports when adopting it.
+- Edit library code in `src/`. The root demo and `demo/` use the snapshot in `versions/current/`. Run `node scripts/release.js` to refresh it after source changes. Add numbered snapshots when the project needs to maintain multiple versions.
+- For each edit, increment the patch version in `package.json` and `package-lock.json` once for the batch of changes. Run `node scripts/release.js` to update the version displayed on the home page.
 - Keep module and asset paths relative so the demo and versioned releases work under a GitHub Pages repository path.
 - Run `npm ci` to install test dependencies, then `npm test` for the Node suite. Run `npm run test:browser` for interaction changes. Record the checks actually performed.
 - For local headset testing on macOS, use `Start-VR.command` and open `http://localhost:8080/` in Meta Quest Browser. Use `docs/quest-3-checklist.md` for device validation.

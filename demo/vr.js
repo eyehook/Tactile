@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import { XRRenderer } from '../versions/0.1.0/index.js';
+import { XRRenderer } from '../versions/current/index.js';
 
 export function prepareVR(model) {
   const scene = new THREE.Scene();

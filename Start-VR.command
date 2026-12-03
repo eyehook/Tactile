@@ -34,7 +34,7 @@ if [[ -z "$SERIAL" ]]; then
   fail 'Connect and unlock the Quest. If it says unauthorized, accept USB debugging in the headset and try again.'
 fi
 
-python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$SITE_DIR" &
+python3 "$SITE_DIR/scripts/serve-demo.py" "$PORT" &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
 trap 'exit 0' INT TERM

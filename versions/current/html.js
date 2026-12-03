@@ -19,6 +19,10 @@ button:disabled { background:var(--disabled); opacity:.68; cursor:default }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
 [aria-checked=true] .mark { color:var(--accent) }
 .mark { margin-inline-end:.5em }
+.checkbox { display:flex; align-items:center; justify-content:space-between; gap:.5em; text-align:left }
+.checkbox-label { min-width:0; overflow-wrap:anywhere }
+.checkbox-box { display:grid; place-items:center; flex:none; width:1.2em; height:1.2em;
+  border:1px solid currentColor; color:var(--accent); line-height:1 }
 .radio { display:flex; gap:.35em }
 .radio button { flex:1; overflow-wrap:anywhere }
 .slider { display:grid; align-content:center; gap:.35em }
@@ -103,11 +107,24 @@ export class HTMLRenderer {
     this.local(button, 'click', event => {
       if (event.detail === 0) this.model.activate(node, option);
     });
+    const checkbox = node.type === 'checkbox';
+    let caption, box;
+    if (checkbox) {
+      button.classList.add('checkbox');
+      button.setAttribute('role', 'checkbox');
+      caption = this.element('span', 'checkbox-label', button);
+      box = this.element('span', 'checkbox-box', button);
+      box.setAttribute('aria-hidden', 'true');
+    }
     return () => {
       button.disabled = !this.model.available(node);
-      if (node.type === 'checkbox' || node.type === 'radio') {
-        const checked = node.type === 'checkbox' ? node.value : node.value === option;
-        button.setAttribute('role', node.type === 'checkbox' ? 'checkbox' : 'radio');
+      if (checkbox) {
+        button.setAttribute('aria-checked', node.value);
+        caption.textContent = label();
+        box.textContent = node.value ? '✓' : '';
+      } else if (node.type === 'radio') {
+        const checked = node.value === option;
+        button.setAttribute('role', 'radio');
         button.setAttribute('aria-checked', checked);
         const mark = this.document.createElement('span');
         mark.className = 'mark';

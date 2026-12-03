@@ -1,14 +1,14 @@
 # Tactile
 
-Tactile is a build-free ES module library for presenting one control model as an accessible browser interface and a physical, ray-operated Three.js interface. Version **0.1.0** includes buttons, checkboxes, three slider modes, radio groups, labels, separators, spacers, stacks, and panels.
+Tactile is a build-free ES module library for presenting one control model as an accessible browser interface and a physical, ray-operated Three.js interface. It includes buttons, checkboxes, three slider modes, radio groups, labels, separators, spacers, stacks, and panels.
 
 ## Try the demo
 
-From the repository root, run `python3 -m http.server 8000` and open `http://localhost:8000/`. The browser demo works without Three.js. On a WebXR browser, **Enter VR** loads the demo's pinned Three.js dependency and starts an immersive session. Use HTTPS for headset access over the network, or use the USB launcher below for local testing.
+From the repository root, run `python3 scripts/serve-demo.py 8000` and open `http://localhost:8000/`. The browser demo works without Three.js. On a WebXR browser, **Enter VR** loads the demo's pinned Three.js dependency and starts an immersive session. Use HTTPS for headset access over the network, or use the USB launcher below for local testing.
 
 On macOS, connect and unlock your Quest over USB and accept the USB debugging prompt. Double-click `Start-VR.command` in Finder or run `./Start-VR.command` in Terminal. The launcher uses ADB from Meta Quest Developer Hub or your PATH to forward port 8080. Open `http://localhost:8080/` in Meta Quest Browser and choose **Enter VR**. Keep the launcher window open while testing and press Control-C to stop the server. QuestLab and Tactile use the same port, so stop the other launcher first.
 
-For GitHub Pages, select **Settings → Pages → Deploy from a branch** and choose the branch containing the milestone and **/ (root)**. Open the Pages URL that GitHub displays. The root serves the demo and `versions/0.1.0/` serves the published modules. All internal module and asset URLs are relative to the repository path.
+For GitHub Pages, select **Settings → Pages → Deploy from a branch** and choose the branch containing the milestone and **/ (root)**. Open the Pages URL that GitHub displays. The root serves the demo and `versions/current/` serves the published modules. All internal module and asset URLs are relative to the repository path.
 
 ## Import a release
 
@@ -16,7 +16,7 @@ Use the actual GitHub Pages owner and case-sensitive repository name in the URL.
 
 ```js
 import { UIModel, HTMLRenderer, XRRenderer }
-  from 'https://OWNER.github.io/REPOSITORY/versions/0.1.0/index.js';
+  from 'https://OWNER.github.io/REPOSITORY/versions/current/index.js';
 ```
 
 The entry point has no Three.js import. Supply the same Three.js namespace the host application uses. The demo and automated tests use r170, which is the supported baseline for this release.
@@ -109,5 +109,5 @@ Call `html.dispose()` and `panel.dispose()` when unmounting. These remove model 
 - `src/` holds the library. `demo/` holds the demonstration.
 - `npm ci && npm test` runs the Node tests, including raycasting tests against the real pinned Three.js package. npm is needed only to obtain the test dependency.
 - `npm run test:browser` runs the interactive demo smoke checks in headless Chrome. Set `CHROME_PATH` if Chrome is installed at a different path.
-- `node scripts/release.js` copies the source to `versions/<package version>/`. Commit the version folder with its source release. Increment the version before distributing breaking changes or replacing an already published snapshot.
+- `node scripts/release.js` refreshes `versions/current/` from `src/`. Commit the refreshed snapshot with library changes.
 - Follow the [Quest 3 validation checklist](docs/quest-3-checklist.md) before making hardware performance claims.

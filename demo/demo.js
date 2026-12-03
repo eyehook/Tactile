@@ -1,4 +1,4 @@
-import { HTMLRenderer, UIModel } from '../versions/0.1.0/index.js';
+import { HTMLRenderer, UIModel } from '../versions/current/index.js';
 
 const log = document.querySelector('#log');
 let events = 0;
