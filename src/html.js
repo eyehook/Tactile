@@ -20,12 +20,11 @@ button:disabled { background:var(--disabled); opacity:.68; cursor:default }
 .checkbox { display:flex; align-items:center; justify-content:space-between; gap:.5em; text-align:left }
 .checkbox-label, .radio-label { min-width:0; overflow-wrap:anywhere }
 .checkbox-box { display:grid; place-items:center; flex:none; width:1.2em; height:1.2em;
-  border:1px solid currentColor; color:var(--accent); line-height:1 }
+  border:1px solid currentColor; line-height:1 }
 .radio { display:flex; gap:.35em }
 .radio button { display:flex; align-items:center; gap:.5em; flex:1; text-align:left; overflow-wrap:anywhere }
 .radio-mark { display:grid; place-items:center; flex:none; width:1.25em; height:1.25em;
   border:2px solid currentColor; border-radius:50% }
-[aria-checked=true] .radio-mark { color:var(--accent) }
 [aria-checked=true] .radio-mark::after { content:''; width:60%; height:60%; border-radius:50%; background:currentColor }
 .slider { display:grid; align-content:center; gap:.35em }
 .slider-head { display:flex; justify-content:space-between; gap:.5em }

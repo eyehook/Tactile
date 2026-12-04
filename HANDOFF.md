@@ -1,11 +1,11 @@
 # Tactile handoff
 
-Last updated December 4, 2026. Branch `main`. This push updates the demo to 0.1.28.
+Last updated December 4, 2026. Branch `main`. This push updates the demo to 0.1.30.
 
 ## Changes in this push
 
-- The VR demo supports smooth left-stick walking and strafing at up to 5 m/s and right-stick turning at up to 90°/s. Turning pivots around the headset.
-- VR button, radio, and checkbox labels sit one design unit above their faces. Radio rings, selection dots, and checkbox indicators share the plane of their labels. Slider names and values use the same gap above the slider background.
+- Radio options show selection with a solid dot. The ring and option keep their normal colors when selected.
+- Checkbox outlines and checkmarks follow the label color automatically in HTML and WebXR.
 
 ## Current state
 
@@ -17,6 +17,7 @@ Last updated December 4, 2026. Branch `main`. This push updates the demo to 0.1.
 
 ## Verification to date
 
+- For 0.1.30, all 14 Node tests and the Chrome smoke test passed. The smoke test checked radio selection colors and checkbox indicator colors in both renderers. The release snapshot matched `src/`.
 - For 0.1.28, all 14 Node tests and the Chrome smoke test passed. Tests covered locomotion speeds, the headset pivot, and label depth. The release snapshot matched `src/`. The user approved the slider label depth visually. Full on-device locomotion verification remains pending.
 - For 0.1.23, all 13 Node tests and the Chrome smoke test passed. The release snapshot matched `src/`. The user reported that the wider, rounded slider thumb looked good in VR.
 - All 12 Node tests and the Chrome smoke test passed for 0.1.11. Checks covered coplanar nesting, bold text rasterization, and the home page version. The release snapshot matched `src/`.

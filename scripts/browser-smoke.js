@@ -99,6 +99,7 @@ try {
     const unselected = root.querySelector('[role=radio][aria-checked=false] .radio-mark');
     return checked.textContent.trim() === 'Mid' &&
       getComputedStyle(selected).borderRadius === '50%' &&
+      getComputedStyle(selected).color === getComputedStyle(unselected).color &&
       getComputedStyle(selected, '::after').content !== 'none' &&
       getComputedStyle(unselected, '::after').content === 'none';
   })()`), true);
@@ -132,13 +133,16 @@ try {
       button.checkmark.mesh.position.z === button.outline.position.z &&
       Math.abs(button.label.mesh.position.x - button.label.width / 2 + button.hit.mesh.scale.x / 2 - 12) < 1e-8 &&
       Math.abs(button.hit.mesh.scale.x / 2 - button.outline.position.x - button.outline.scale.x / 2 - 12) < 1e-8;
-    const accentOutline = () => getComputedStyle(box).borderTopColor === 'rgb(112, 224, 189)' &&
-      button.outline.material.color.getHexString() === '70e0bd' &&
+    const textColor = text => text.material.map.image.getContext('2d').fillStyle;
+    const matchingOutline = () => getComputedStyle(box).borderTopColor === getComputedStyle(caption).color &&
+      getComputedStyle(box).color === getComputedStyle(caption).color &&
+      button.outline.material.color.equals(new THREE.Color(textColor(button.label))) &&
       button.outline.geometry.getAttribute('color')?.array.every(channel => channel === 1);
-    const initiallyEmpty = box.textContent === '' && !button.checkmark.mesh.visible && accentOutline();
+    const initiallyEmpty = box.textContent === '' && !button.checkmark.mesh.visible && matchingOutline();
     control.click();
     const selected = control.getAttribute('aria-checked') === 'true' &&
-      box.textContent === '✓' && button.checkmark.mesh.visible && accentOutline();
+      box.textContent === '✓' && button.checkmark.mesh.visible && matchingOutline() &&
+      textColor(button.checkmark) === textColor(button.label);
     const origin = new THREE.Vector3(0, 0, 1);
     const forward = new THREE.Vector3(0, 0, -1);
     xr.updatePointer('controller', origin, forward, true);
@@ -164,7 +168,9 @@ try {
     const [near, far] = radioXR.views.get(radio.root).buttons;
     const labelLeft = near.label.mesh.position.x - near.label.width / 2 + 2;
     const ringRight = near.ring.position.x + near.ring.scale.x / 2;
+    const idleSurface = new THREE.Color(near.hit.view.style.surface);
     const nearSelected = near.ring.visible && near.dot.visible && far.ring.visible && !far.dot.visible &&
+      near.face.material.color.equals(idleSurface) && far.face.material.color.equals(idleSurface) &&
       Math.abs(labelLeft - ringRight - 6) < 1e-8 &&
       Math.abs(near.hit.mesh.scale.x / 2 + near.ring.position.x - near.ring.scale.x / 2 - 12) < 1e-8 &&
       Math.abs(near.hit.mesh.scale.x / 2 - near.label.mesh.position.x - near.label.width / 2 - 12) < 1e-8 &&
@@ -172,7 +178,8 @@ try {
         ring.position.z === label.mesh.position.z && dot.position.z === label.mesh.position.z) &&
       near.label.mesh.position.z === button.outline.position.z;
     radio.setValue('mode', 'Far');
-    const farSelected = near.ring.visible && !near.dot.visible && far.ring.visible && far.dot.visible;
+    const farSelected = near.ring.visible && !near.dot.visible && far.ring.visible && far.dot.visible &&
+      near.face.material.color.equals(idleSurface) && far.face.material.color.equals(idleSurface);
     radioXR.dispose();
     html.dispose();
     xr.dispose();

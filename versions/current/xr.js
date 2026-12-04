@@ -199,7 +199,7 @@ export class XRRenderer {
         this.checkboxOutline = this.flatGeometry(outline);
       }
       const right = width / 2 - inset - size / 2;
-      const outline = new this.THREE.Mesh(this.checkboxOutline, this.material(style.accent));
+      const outline = new this.THREE.Mesh(this.checkboxOutline, this.material(style.text));
       outline.position.set(right, 0, captionZ);
       outline.scale.setScalar(size);
       moving.add(outline);
@@ -307,17 +307,20 @@ export class XRRenderer {
         slider.handle.material = this.material(enabled ? highlighted ? slider.hoverColor : style.accent : style.disabled);
       }
       for (const button of buttons) {
-        const { hit, option, label, face, moving, checkmark, ring, dot } = button;
+        const { hit, option, label, face, moving, outline, checkmark, ring, dot } = button;
         const selected = node.type === 'radio' && node.value === option.value;
         const caption = option ? String(option.label ?? option.value) : node.label;
-        const surface = this.surfaceColor(hit, style, selected, enabled);
+        const surface = this.surfaceColor(hit, style, enabled);
         const foreground = surface === style.accent ? style.panel : color;
         this.setText(label, caption, foreground);
         if (ring) {
           ring.material = dot.material = this.material(foreground);
           dot.visible = selected;
         }
-        if (checkmark) this.setText(checkmark, node.value ? '✓' : '', style.accent);
+        if (checkmark) {
+          outline.material = this.material(foreground);
+          this.setText(checkmark, node.value ? '✓' : '', foreground);
+        }
         face.material = this.material(surface);
         const target = this.active(hit) ? -Math.max(0, Math.min(style.depression, style.depth)) : 0;
         if (target !== (button.target ?? 0)) {
@@ -337,10 +340,10 @@ export class XRRenderer {
     for (const pointer of this.pointers.values()) if (pointer.hover === hit) return true;
     return false;
   }
-  surfaceColor(hit, style, selected, enabled) {
+  surfaceColor(hit, style, enabled) {
     if (!enabled) return style.disabled;
     if (this.active(hit) || this.hovered(hit)) return style.hover;
-    return selected ? style.accent : style.surface;
+    return style.surface;
   }
   clear() {
     for (const view of this.views.values()) {
