@@ -19,10 +19,19 @@ test('XR transformed button hit plane stays still while the physical face depres
   xr.object.rotation.set(.2, .4, .1);
   xr.object.scale.set(1.4, .9, 2);
   const [button] = xr.views.get(model.root).buttons;
+  for (const mesh of [button.base, button.face]) {
+    assert.equal(mesh.geometry.parameters.options.bevelEnabled, false);
+    assert.ok(mesh.geometry.parameters.shapes.curves.some(curve => curve.isQuadraticBezierCurve));
+    mesh.geometry.computeBoundingBox();
+  }
+  assert.equal(button.base.geometry.boundingBox.max.x - button.face.geometry.boundingBox.max.x, 3);
   assert.equal(button.label.mesh.position.z, button.hit.view.style.depth + 11);
   const aim = ray(xr, button.hit);
   const before = xr.updatePointer('left', ...aim, false).intersection.point.clone();
+  const highlight = button.face.material;
+  assert.ok(highlight.color.equals(new THREE.Color(button.hit.view.style.hover)));
   xr.updatePointer('left', ...aim, true);
+  assert.equal(button.face.material, highlight);
   xr.tick(.1);
   assert.equal(button.moving.position.z, -5);
   assert.ok(before.distanceTo(xr.updatePointer('left', ...aim, true).intersection.point) < 1e-10);
@@ -113,4 +122,27 @@ test('XR disposal releases geometries, materials, textures, scene attachment and
   assert.equal(xr.object.parent, null);
   model.update('label', { label: 'After disposal' });
   assert.equal(xr.dirty, false);
+});
+
+test('XR slider background is rounded, padded, optional and disposed when removed', () => {
+  const model = new UIModel({ id: 'level', type: 'slider', label: 'Level', width: 240, height: 56 });
+  const xr = new XRRenderer(model, THREE, { createCanvas });
+  const { slider, labels } = xr.views.get(model.root);
+  const geometry = slider.background.geometry;
+  assert.ok(geometry.parameters.shapes.curves.some(curve => curve.isQuadraticBezierCurve));
+  assert.equal(28 - labels[0].mesh.position.y - labels[0].height / 2, 8);
+  const thumb = slider.handle.geometry;
+  thumb.computeBoundingBox();
+  assert.ok(thumb.parameters.shapes.curves.some(curve => curve.isQuadraticBezierCurve));
+  assert.equal(thumb.boundingBox.max.x - thumb.boundingBox.min.x, 18);
+  assert.equal(28 + slider.handle.position.y + thumb.boundingBox.min.y, 8);
+  assert.equal(120 - labels[0].width / 2 + 2, 8);
+  assert.equal(labels[1].width, labels[0].width);
+  let disposed = false;
+  geometry.addEventListener('dispose', () => { disposed = true; });
+  model.update('level', { background: false });
+  xr.tick();
+  assert.equal(xr.views.get(model.root).slider.background, null);
+  assert.equal(disposed, true);
+  xr.dispose();
 });

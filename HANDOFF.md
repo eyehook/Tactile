@@ -1,12 +1,14 @@
 # Tactile handoff
 
-Last updated December 3, 2026. Branch `main`. This push updates the demo to 0.1.11.
+Last updated December 3, 2026. Branch `main`. This push updates the demo to 0.1.23.
 
 ## Changes in this push
 
-- The VR demo requests zero foveation by default and the Volume slider updates in whole percentage points.
-- Nested WebXR controls share a plane, with panel backgrounds behind them.
-- WebXR text labels sit 1 cm farther forward. They use higher-resolution textures, preserve faint glyph-edge pixels, and render in bold (700).
+- WebXR sliders have optional rounded backgrounds, even padding, and wider rounded thumbs.
+- WebXR buttons use rounded bases and inset faces. They keep the hover color while pressed.
+- Radio options use a hollow ring and a solid selection dot in both renderers. In VR the ring and label share a plane, and radio options and checkboxes have more side padding.
+- The web checkbox and radio group fill the panel width. WebXR text textures rasterize at up to four times the design resolution.
+- Potential garbage collection sources and reuse options are documented below for future Quest profiling.
 
 ## Current state
 
@@ -18,6 +20,7 @@ Last updated December 3, 2026. Branch `main`. This push updates the demo to 0.1.
 
 ## Verification to date
 
+- For 0.1.23, all 13 Node tests and the Chrome smoke test passed. The release snapshot matched `src/`. The user reported that the wider, rounded slider thumb looked good in VR.
 - All 12 Node tests and the Chrome smoke test passed for 0.1.11. Checks covered coplanar nesting, bold text rasterization, and the home page version. The release snapshot matched `src/`.
 - The user confirmed on Quest that moving labels forward stopped the left-eye flicker while dragging Volume. They reported improved lettering with the higher-resolution texture and again with bold text.
 - Verified that the local demo server sends `Cache-Control: no-store` for the home page, demo script, and current HTML renderer. The Quest launcher passed Bash syntax validation.
@@ -25,6 +28,11 @@ Last updated December 3, 2026. Branch `main`. This push updates the demo to 0.1.
 - All 12 Node tests passed against Three.js r170 on December 2, 2026. The release snapshot matches the source, and the launcher passed Bash syntax and executable checks. Headless Chrome passed mouse cancellation, slider capture and commit, keyboard radio navigation, emulated touch, and synchronization between the HTML and XR renderers.
 - The launcher served the demo and the pinned entry point on port 8080, detected a port conflict, and shut down the server. A simulated ADB device verified the forwarding command.
 - GitHub Pages deployment and the full Quest 3 checklist are pending. Foveation and frame timing have yet to be verified on device. See `docs/quest-3-checklist.md`.
+
+## Future performance investigation
+
+- Profile allocation and frame timing on Quest during steady hover, a sustained Volume drag, and a layout change. Three.js allocates intersection records on ray hits even though Tactile reuses the hit array. Slider value updates create temporary model objects and arrays. In the demo, every changed step adds a DOM log entry and changes the VR status label. Text cache misses create canvases and textures. Layout changes rebuild meshes and geometry.
+- If profiling shows garbage collection stalls, try logging demo slider values on release while keeping the slider readout live. A reusable canvas and texture per slider could reduce allocation on readout changes. A shared glyph atlas could also avoid frequent texture uploads. For ray hits, consider testing the target rectangles directly with reusable hit records.
 
 ## Next handoff update
 

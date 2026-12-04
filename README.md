@@ -55,6 +55,8 @@ Panels and stacks accept `width`, `height`, `padding`, `gap`, `direction`, `alig
 
 In WebXR, nesting controls in stacks or panels keeps them on the same plane. Panel backgrounds sit behind the controls.
 
+WebXR sliders have a rounded background by default. Set `background: false` on a slider to hide it. Its corner radius uses the slider's `theme.radius`.
+
 ### Change state and handle events
 
 ```js
@@ -98,7 +100,7 @@ To mount an individual panel or control, pass `{ id: 'reset' }` to the renderer 
 
 ### Theme and size
 
-Pass `{ theme: custom }` to either renderer. Merge against the exported default theme if you need to inspect values. Use `html` or `xr` nested overrides on a theme and `theme` on a control for per-control overrides. Defaults include panel, border, text, surface, accent and state colors, plus `fontSize`, `controlWidth`, `controlHeight`, `padding`, `gap`, `radius`, `depth`, `depression`, and `duration` in milliseconds. The HTML renderer converts a design unit to 1/16 rem. The XR renderer defaults to 1 millimeter per design unit when the scene uses meters. Override `unit` or scale its group to suit a scene. Radius applies to the HTML renderer. XR uses rectangular volumes with shaded sides and flat hit planes.
+Pass `{ theme: custom }` to either renderer. Merge against the exported default theme if you need to inspect values. Use `html` or `xr` nested overrides on a theme and `theme` on a control for per-control overrides. Defaults include panel, border, text, surface, accent and state colors, plus `fontSize`, `controlWidth`, `controlHeight`, `padding`, `gap`, `radius`, `depth`, `depression`, and `duration` in milliseconds. The HTML renderer converts a design unit to 1/16 rem. The XR renderer defaults to 1 millimeter per design unit when the scene uses meters. Override `unit` or scale its group to suit a scene. Radius applies to the HTML renderer, XR button bodies, and XR slider backgrounds and thumbs. XR buttons have rounded corners, shaded sides, and flat hit planes.
 
 XR text uses light-independent canvas textures. Common labels and previously rendered values can reuse a bounded cache. This keeps the library build-free and supports system fonts, units, and arbitrary strings. SDF text would help with extreme viewing distances and larger dynamic interfaces, at the cost of a font atlas and shader integration. Compact panels at typical ray-pointer distance are the target for this milestone.
 

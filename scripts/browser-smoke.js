@@ -57,6 +57,11 @@ try {
     window.button = name => [...root.querySelectorAll('button')].find(el => el.textContent === name);
     window.box = el => { const r = el.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; };
     window.logs = () => [...document.querySelectorAll('#log li')].map(el => el.textContent);
+    window.fullWidth = selector => {
+      const control = root.querySelector(selector);
+      const width = element => element.getBoundingClientRect().width;
+      return Math.abs(width(control) - width(control.parentElement.parentElement)) < 1;
+    };
   `);
   assert.equal(await run(`(() => {
     const checkbox = root.querySelector('[role=checkbox]');
@@ -65,6 +70,7 @@ try {
     return label.textContent === 'Show guides' &&
       box.getBoundingClientRect().left > label.getBoundingClientRect().right;
   })()`), true);
+  assert.equal(await run("fullWidth('[role=checkbox]') && fullWidth('[role=radiogroup]')"), true);
   const mouse = (type, [x,y]) => send('Input.dispatchMouseEvent', {type, x, y, button:type === 'mouseMoved' ? 'none' : 'left', buttons:type === 'mouseReleased' ? 0 : 1, clickCount:1});
   const ping = await run("box(button('Ping'))");
   const away = [680, ping[1]];
@@ -87,9 +93,18 @@ try {
   await run("root.querySelector('[role=radio][tabindex=\"0\"]').focus()");
   await send('Input.dispatchKeyEvent', {type:'rawKeyDown', key:'ArrowRight', code:'ArrowRight', windowsVirtualKeyCode:39});
   await send('Input.dispatchKeyEvent', {type:'keyUp', key:'ArrowRight', code:'ArrowRight', windowsVirtualKeyCode:39});
-  assert.equal(await run("root.querySelector('[role=radio][aria-checked=true]').textContent.trim()"), '●Mid');
+  assert.equal(await run(`(() => {
+    const checked = root.querySelector('[role=radio][aria-checked=true]');
+    const selected = checked.querySelector('.radio-mark');
+    const unselected = root.querySelector('[role=radio][aria-checked=false] .radio-mark');
+    return checked.textContent.trim() === 'Mid' &&
+      getComputedStyle(selected).borderRadius === '50%' &&
+      getComputedStyle(selected, '::after').content !== 'none' &&
+      getComputedStyle(unselected, '::after').content === 'none';
+  })()`), true);
   await send('Emulation.setDeviceMetricsOverride', {width:360, height:800, deviceScaleFactor:1, mobile:true});
   assert.equal(await run('document.documentElement.scrollWidth'), 360);
+  assert.equal(await run("fullWidth('[role=checkbox]') && fullWidth('[role=radiogroup]')"), true);
   await send('Emulation.setTouchEmulationEnabled', {enabled:true});
   const touchPing = await run("box(button('Ping'))");
   await send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:touchPing[0],y:touchPing[1]}]});
@@ -112,7 +127,9 @@ try {
     const layout = getComputedStyle(control).textAlign === 'left' &&
       caption.getBoundingClientRect().right < box.getBoundingClientRect().left &&
       getComputedStyle(box).borderRadius === '0px' &&
-      button.label.align === 'left' && button.outline.position.x > button.label.mesh.position.x;
+      button.label.align === 'left' &&
+      Math.abs(button.label.mesh.position.x - button.label.width / 2 + button.hit.mesh.scale.x / 2 - 12) < 1e-8 &&
+      Math.abs(button.hit.mesh.scale.x / 2 - button.outline.position.x - button.outline.scale.x / 2 - 12) < 1e-8;
     const accentOutline = () => getComputedStyle(box).borderTopColor === 'rgb(112, 224, 189)' &&
       button.outline.material.color.getHexString() === '70e0bd' &&
       button.outline.geometry.getAttribute('color')?.array.every(channel => channel === 1);
@@ -137,13 +154,27 @@ try {
     const rowBytes = canvas.width * 4;
     const labelRaster = qualityLabel.material.alphaTest === 0 &&
       /^(700|bold) /.test(ctx.font) &&
-      canvas.width === Math.ceil(qualityLabel.width * 3) &&
+      canvas.width === Math.ceil(qualityLabel.width * 4) &&
       firstInk >= rowBytes && lastInk < pixels.length - rowBytes;
     qualityXR.dispose();
+    const radio = new UIModel({ id: 'mode', type: 'radio', options: [{ value: 'Near' }, { value: 'Far' }] });
+    const radioXR = new XRRenderer(radio, THREE);
+    const [near, far] = radioXR.views.get(radio.root).buttons;
+    const labelLeft = near.label.mesh.position.x - near.label.width / 2 + 2;
+    const ringRight = near.ring.position.x + near.ring.scale.x / 2;
+    const nearSelected = near.ring.visible && near.dot.visible && far.ring.visible && !far.dot.visible &&
+      Math.abs(labelLeft - ringRight - 6) < 1e-8 &&
+      Math.abs(near.hit.mesh.scale.x / 2 + near.ring.position.x - near.ring.scale.x / 2 - 12) < 1e-8 &&
+      Math.abs(near.hit.mesh.scale.x / 2 - near.label.mesh.position.x - near.label.width / 2 - 12) < 1e-8 &&
+      [near, far].every(({ ring, dot, label }) =>
+        ring.position.z === label.mesh.position.z && dot.position.z === label.mesh.position.z);
+    radio.setValue('mode', 'Far');
+    const farSelected = near.ring.visible && !near.dot.visible && far.ring.visible && far.dot.visible;
+    radioXR.dispose();
     html.dispose();
     xr.dispose();
-    return [layout, initiallyEmpty, selected, unchecked, labelRaster, target.childElementCount];
-  })()`), [true, true, true, true, true, 0]);
+    return [layout, initiallyEmpty, selected, unchecked, labelRaster, nearSelected, farSelected, target.childElementCount];
+  })()`), [true, true, true, true, true, true, true, 0]);
   console.log('Chrome smoke passed: mouse activation and cancellation, slider capture and commit, programmatic values, visibility, radio keyboard, 360px layout, touch, reset, cross-renderer synchronization and disposal.');
 } finally {
   socket?.close();

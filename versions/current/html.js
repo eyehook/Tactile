@@ -17,14 +17,16 @@ button:hover { background:var(--hover) }
 button[data-pressed] { background:var(--pressed); box-shadow:inset 0 2px 3px #0005 }
 button:disabled { background:var(--disabled); opacity:.68; cursor:default }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
-[aria-checked=true] .mark { color:var(--accent) }
-.mark { margin-inline-end:.5em }
 .checkbox { display:flex; align-items:center; justify-content:space-between; gap:.5em; text-align:left }
-.checkbox-label { min-width:0; overflow-wrap:anywhere }
+.checkbox-label, .radio-label { min-width:0; overflow-wrap:anywhere }
 .checkbox-box { display:grid; place-items:center; flex:none; width:1.2em; height:1.2em;
   border:1px solid currentColor; color:var(--accent); line-height:1 }
 .radio { display:flex; gap:.35em }
-.radio button { flex:1; overflow-wrap:anywhere }
+.radio button { display:flex; align-items:center; gap:.5em; flex:1; text-align:left; overflow-wrap:anywhere }
+.radio-mark { display:grid; place-items:center; flex:none; width:1.25em; height:1.25em;
+  border:2px solid currentColor; border-radius:50% }
+[aria-checked=true] .radio-mark { color:var(--accent) }
+[aria-checked=true] .radio-mark::after { content:''; width:60%; height:60%; border-radius:50%; background:currentColor }
 .slider { display:grid; align-content:center; gap:.35em }
 .slider-head { display:flex; justify-content:space-between; gap:.5em }
 input[type=range] { width:100%; margin:0; accent-color:var(--accent); touch-action:none; cursor:pointer }
@@ -108,6 +110,7 @@ export class HTMLRenderer {
       if (event.detail === 0) this.model.activate(node, option);
     });
     const checkbox = node.type === 'checkbox';
+    const radio = node.type === 'radio';
     let caption, box;
     if (checkbox) {
       button.classList.add('checkbox');
@@ -115,6 +118,10 @@ export class HTMLRenderer {
       caption = this.element('span', 'checkbox-label', button);
       box = this.element('span', 'checkbox-box', button);
       box.setAttribute('aria-hidden', 'true');
+    } else if (radio) {
+      button.setAttribute('role', 'radio');
+      this.element('span', 'radio-mark', button).setAttribute('aria-hidden', 'true');
+      caption = this.element('span', 'radio-label', button);
     }
     return () => {
       button.disabled = !this.model.available(node);
@@ -122,15 +129,9 @@ export class HTMLRenderer {
         button.setAttribute('aria-checked', node.value);
         caption.textContent = label();
         box.textContent = node.value ? '✓' : '';
-      } else if (node.type === 'radio') {
-        const checked = node.value === option;
-        button.setAttribute('role', 'radio');
-        button.setAttribute('aria-checked', checked);
-        const mark = this.document.createElement('span');
-        mark.className = 'mark';
-        mark.setAttribute('aria-hidden', 'true');
-        mark.textContent = checked ? '●' : '○';
-        button.replaceChildren(mark, label());
+      } else if (radio) {
+        button.setAttribute('aria-checked', node.value === option);
+        caption.textContent = label();
       } else button.textContent = label();
       return button;
     };
@@ -207,7 +208,7 @@ export class HTMLRenderer {
       }
     };
   }
-  build(node, parent) {
+  build(node, parent, stretchWidth = false) {
     const style = styleFor(node, this.theme, 'html');
     const container = node.type === 'panel' || node.type === 'stack';
     const element = this.element('div', 'control', parent);
@@ -235,9 +236,11 @@ export class HTMLRenderer {
       content.style.gap = rem(node.gap ?? style.gap);
       content.style.justifyContent = align[horizontal ? node.alignX : node.alignY] ?? 'flex-start';
       content.style.alignItems = align[horizontal ? node.alignY : node.alignX] ?? 'flex-start';
-      for (const child of node.children) this.build(child, content);
+      for (const child of node.children) this.build(child, content, !horizontal && node.alignX === 'stretch');
     } else {
-      if (node.width == null && ['button', 'checkbox', 'radio', 'slider'].includes(node.type)) element.style.width = rem(style.controlWidth);
+      if (!stretchWidth && node.width == null && ['button', 'checkbox', 'radio', 'slider'].includes(node.type)) {
+        element.style.width = rem(style.controlWidth);
+      }
       if (node.type === 'button' || node.type === 'checkbox') {
         const sync = this.button(node, element, undefined, () => node.label, node.height ?? style.controlHeight);
         refresh = () => { sync().style.width = '100%'; };

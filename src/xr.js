@@ -3,7 +3,7 @@ import { arrange, measure, styleFor } from './layout.js';
 
 const liveKeys = new Set(['value', 'format', 'enabled', 'onActivate', 'onCommit', 'onChange', 'color']);
 const textCanvas = () => document.createElement('canvas');
-const thumbWidth = 15;
+const thumbWidth = 18;
 const thumbHeight = 18;
 
 function square(path, half) {
@@ -57,6 +57,46 @@ export class XRRenderer {
     }
     return this.materials.get(color);
   }
+  flatGeometry(shape) {
+    const geometry = new this.THREE.ShapeGeometry(shape);
+    const colors = new Float32Array(geometry.attributes.position.count * 3).fill(1);
+    geometry.setAttribute('color', new this.THREE.BufferAttribute(colors, 3));
+    return geometry;
+  }
+  roundedRect(width, height, radius) {
+    const x = width / 2;
+    const y = height / 2;
+    const r = Math.max(0, Math.min(radius, x, y));
+    const shape = new this.THREE.Shape();
+    shape.moveTo(-x + r, -y);
+    shape.lineTo(x - r, -y);
+    shape.quadraticCurveTo(x, -y, x, -y + r);
+    shape.lineTo(x, y - r);
+    shape.quadraticCurveTo(x, y, x - r, y);
+    shape.lineTo(-x + r, y);
+    shape.quadraticCurveTo(-x, y, -x, y - r);
+    shape.lineTo(-x, -y + r);
+    shape.quadraticCurveTo(-x, -y, -x + r, -y);
+    return shape;
+  }
+  roundedSolid(parent, x, y, z, width, height, depth, radius, color) {
+    const shape = this.roundedRect(width, height, radius);
+    const geometry = new this.THREE.ExtrudeGeometry(shape, {
+      depth, bevelEnabled: false, curveSegments: 5
+    });
+    geometry.translate(0, 0, -depth / 2);
+    const normals = geometry.attributes.normal;
+    const colors = new Float32Array(normals.count * 3);
+    for (let i = 0; i < normals.count; i++) {
+      const shade = .65 + .35 * Math.max(0, normals.getZ(i));
+      colors.fill(shade, i * 3, i * 3 + 3);
+    }
+    geometry.setAttribute('color', new this.THREE.BufferAttribute(colors, 3));
+    const mesh = new this.THREE.Mesh(geometry, this.material(color));
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  }
   solid(parent, x, y, z, width, height, depth, color) {
     const mesh = new this.THREE.Mesh(this.box, this.material(color));
     mesh.scale.set(Math.max(1, width), Math.max(1, height), depth);
@@ -85,7 +125,7 @@ export class XRRenderer {
     let cached = this.textures.get(key);
     if (!cached) {
       const canvas = this.createCanvas();
-      const scale = Math.min(3, 2048 / Math.max(width, height, 1));
+      const scale = Math.min(4, 2048 / Math.max(width, height, 1));
       canvas.width = Math.max(1, Math.ceil(width * scale));
       canvas.height = Math.max(1, Math.ceil(height * scale));
       const ctx = canvas.getContext('2d');
@@ -134,27 +174,29 @@ export class XRRenderer {
     const moving = new this.THREE.Group();
     moving.position.set(x, y, 0);
     group.add(moving);
-    this.solid(group, x, y, -style.depth / 2, width, height, style.depth, style.border);
-    const face = this.solid(moving, 0, 0, style.depth / 2, width - 2, height - 2, style.depth, style.surface);
+    const base = this.roundedSolid(group, x, y, -style.depth / 2,
+      width, height, style.depth, style.radius, style.border);
+    const face = this.roundedSolid(moving, 0, 0, style.depth / 2,
+      Math.max(1, width - 6), Math.max(1, height - 6), style.depth, style.radius - 3, style.surface);
     const checkbox = view.node.type === 'checkbox';
+    const radio = view.node.type === 'radio';
     // Keep the face and caption distinguishable in each XR eye's depth buffer.
     const captionZ = style.depth + 1;
     const labelZ = captionZ + .01 / this.unit;
-    const inset = Math.min(8, width / 8);
+    const inset = Math.min(12, width / 8);
     const size = Math.max(1, Math.min(view.fontSize * 1.2, height - 4, width / 2));
-    const reserved = checkbox ? size + 2 * inset : 0;
-    const label = checkbox
-      ? this.text(moving, -reserved / 2, 0, labelZ, width - 2 * inset - reserved, height, view.fontSize, 'left')
+    const reserved = size + (radio ? Math.min(4, inset) : Math.min(16, width / 4));
+    const label = checkbox || radio
+      ? this.text(moving, (radio ? 1 : -1) * reserved / 2, 0, labelZ,
+        width - 2 * inset - reserved, height, view.fontSize, 'left')
       : this.text(moving, 0, 0, labelZ, width - 12, height, view.fontSize);
     const hit = this.surface(view, x, y, captionZ + .15, width, height, option?.value);
-    const button = { hit, moving, face, label, option };
+    const button = { hit, moving, base, face, label, option };
     if (checkbox) {
       if (!this.checkboxOutline) {
         const outline = square(new this.THREE.Shape(), .5);
         outline.holes.push(square(new this.THREE.Path(), .43));
-        this.checkboxOutline = new this.THREE.ShapeGeometry(outline);
-        const colors = new Float32Array(this.checkboxOutline.attributes.position.count * 3).fill(1);
-        this.checkboxOutline.setAttribute('color', new this.THREE.BufferAttribute(colors, 3));
+        this.checkboxOutline = this.flatGeometry(outline);
       }
       const right = width / 2 - inset - size / 2;
       const outline = new this.THREE.Mesh(this.checkboxOutline, this.material(style.accent));
@@ -163,6 +205,21 @@ export class XRRenderer {
       moving.add(outline);
       button.outline = outline;
       button.checkmark = this.text(moving, right, 0, captionZ, size, height, size * .84);
+    } else if (radio) {
+      if (!this.radioGeometry) {
+        const ring = new this.THREE.Shape().absarc(0, 0, .5, 0, 2 * Math.PI);
+        ring.holes.push(new this.THREE.Path().absarc(0, 0, .4, 0, 2 * Math.PI));
+        const dot = new this.THREE.Shape().absarc(0, 0, .25, 0, 2 * Math.PI);
+        this.radioGeometry = { ring: this.flatGeometry(ring), dot: this.flatGeometry(dot) };
+      }
+      const left = -width / 2 + inset + size / 2;
+      for (const part of ['ring', 'dot']) {
+        const mark = new this.THREE.Mesh(this.radioGeometry[part], this.material(style.text));
+        mark.position.set(left, 0, labelZ);
+        mark.scale.setScalar(size);
+        moving.add(mark);
+        button[part] = mark;
+      }
     }
     view.buttons.push(button);
   }
@@ -208,16 +265,27 @@ export class XRRenderer {
         Math.max(1, optionWidth - 4), Math.max(1, optionHeight - 4), option));
     }
     if (node.type === 'slider') {
-      const widthOfTrack = Math.max(1, width - 20);
-      this.solid(group, 0, 0, -2, width, height, 4, style.surface);
-      this.solid(group, 0, -height / 5, .2, widthOfTrack, 8, 2, style.pressed);
-      const handle = this.solid(group, 0, -height / 5, style.depth / 2, thumbWidth, thumbHeight, style.depth, style.accent);
+      let background = null;
+      if (node.background !== false) {
+        const shape = this.roundedRect(width, height, style.radius);
+        background = new this.THREE.Mesh(this.flatGeometry(shape), this.material(style.surface));
+        group.add(background);
+      }
+      const padding = Math.min(8, width / 4, height / 4);
+      const innerWidth = width - 2 * padding;
+      const trackY = -height / 2 + padding + thumbHeight / 2;
+      const widthOfTrack = Math.max(1, innerWidth - thumbWidth * 1.2);
+      this.solid(group, 0, trackY, .2, widthOfTrack, 8, 2, style.pressed);
+      const handle = this.roundedSolid(group, 0, trackY, style.depth / 2,
+        thumbWidth, thumbHeight, style.depth, Math.min(4, style.radius), style.accent);
       const hoverColor = new this.THREE.Color(style.accent).lerp(new this.THREE.Color(0xffffff), .25);
-      label(0, height / 4, .2, width - 12, height / 2, fontSize, 'left');
-      label(0, height / 4, .25, width - 12, height / 2, fontSize, 'right');
+      const labelHeight = Math.max(1, height - 2 * padding - thumbHeight);
+      // Text drawing reserves two units at each edge of its canvas.
+      label(0, thumbHeight / 2, .2, innerWidth + 4, labelHeight, fontSize, 'left');
+      label(0, thumbHeight / 2, .25, innerWidth + 4, labelHeight, fontSize, 'right');
       const hit = this.surface(view, 0, 0, style.depth + .3, width, height);
       hit.track = widthOfTrack;
-      view.slider = { handle, hoverColor: '#' + hoverColor.getHexString(), track: widthOfTrack, hit };
+      view.slider = { background, handle, hoverColor: '#' + hoverColor.getHexString(), track: widthOfTrack, hit };
     }
   }
   refresh(changed) {
@@ -232,18 +300,22 @@ export class XRRenderer {
         const active = enabled && this.active(slider.hit);
         const highlighted = enabled && (active || this.hovered(slider.hit));
         const scale = active ? 1.2 : 1;
-        slider.handle.scale.set(thumbWidth * scale, thumbHeight * scale, style.depth);
+        slider.handle.scale.set(scale, scale, 1);
         this.setText(labels[1], formatValue(node), style.accent);
         slider.handle.position.x = (fraction(node) - .5) * slider.track;
         slider.handle.material = this.material(enabled ? highlighted ? slider.hoverColor : style.accent : style.disabled);
       }
       for (const button of buttons) {
-        const { hit, option, label, face, moving, checkmark } = button;
+        const { hit, option, label, face, moving, checkmark, ring, dot } = button;
         const selected = node.type === 'radio' && node.value === option.value;
         const caption = option ? String(option.label ?? option.value) : node.label;
-        const mark = option ? selected ? '●  ' : '○  ' : '';
         const surface = this.surfaceColor(hit, style, selected, enabled);
-        this.setText(label, mark + caption, surface === style.accent ? style.panel : color);
+        const foreground = surface === style.accent ? style.panel : color;
+        this.setText(label, caption, foreground);
+        if (ring) {
+          ring.material = dot.material = this.material(foreground);
+          dot.visible = selected;
+        }
         if (checkmark) this.setText(checkmark, node.value ? '✓' : '', style.accent);
         face.material = this.material(surface);
         const target = this.active(hit) ? -Math.max(0, Math.min(style.depression, style.depth)) : 0;
@@ -266,14 +338,17 @@ export class XRRenderer {
   }
   surfaceColor(hit, style, selected, enabled) {
     if (!enabled) return style.disabled;
-    if (this.active(hit)) return style.pressed;
-    if (this.hovered(hit)) return style.hover;
+    if (this.active(hit) || this.hovered(hit)) return style.hover;
     return selected ? style.accent : style.surface;
   }
   clear() {
     for (const view of this.views.values()) {
+      view.slider?.background?.geometry.dispose();
+      view.slider?.handle.geometry.dispose();
       for (const label of view.labels) { this.releaseText(label); label.material.dispose(); }
-      for (const { label, checkmark } of view.buttons) {
+      for (const { base, face, label, checkmark } of view.buttons) {
+        base.geometry.dispose();
+        face.geometry.dispose();
         this.releaseText(label);
         label.material.dispose();
         if (checkmark) { this.releaseText(checkmark); checkmark.material.dispose(); }
@@ -369,6 +444,8 @@ export class XRRenderer {
     this.box.dispose();
     this.plane.dispose();
     this.checkboxOutline?.dispose();
+    this.radioGeometry?.ring.dispose();
+    this.radioGeometry?.dot.dispose();
     this.hidden.dispose();
     for (const material of this.materials.values()) material.dispose();
     this.materials.clear();
