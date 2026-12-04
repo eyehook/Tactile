@@ -9,6 +9,7 @@ export function prepareVR(model) {
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local');
   renderer.xr.setFramebufferScaleFactor(.9);
+  renderer.xr.setFoveation(0);
   document.querySelector('#scene').append(renderer.domElement);
   const panel = new XRRenderer(model, THREE, { id: 'panel', unit: .00135 });
   panel.object.position.set(0, -.03, -1.12);

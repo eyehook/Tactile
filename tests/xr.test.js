@@ -19,6 +19,7 @@ test('XR transformed button hit plane stays still while the physical face depres
   xr.object.rotation.set(.2, .4, .1);
   xr.object.scale.set(1.4, .9, 2);
   const [button] = xr.views.get(model.root).buttons;
+  assert.equal(button.label.mesh.position.z, button.hit.view.style.depth + 11);
   const aim = ray(xr, button.hit);
   const before = xr.updatePointer('left', ...aim, false).intersection.point.clone();
   xr.updatePointer('left', ...aim, true);
@@ -37,13 +38,17 @@ test('XR transformed button hit plane stays still while the physical face depres
   xr.dispose();
 });
 
-test('XR resolves nearest eligible registered surface across nested panels', () => {
+test('XR keeps nested controls on one plane and resolves the nearest eligible hit', () => {
   const model = new UIModel({ id: 'root', type: 'stack', padding: 0, gap: -44, children: [
     { id: 'back', type: 'button', label: 'Back' },
-    { id: 'front', type: 'stack', padding: 0, children: [{ id: 'top', type: 'button', label: 'Top' }] }
+    { id: 'front', type: 'stack', padding: 0, children: [
+      { id: 'top', type: 'button', label: 'Top', theme: { depth: 10 } }
+    ] }
   ] });
   const xr = new XRRenderer(model, THREE, { createCanvas });
   const hit = xr.views.get(model.get('back')).buttons[0].hit;
+  const nested = xr.views.get(model.get('top'));
+  assert.equal(nested.group.position.z, hit.view.group.position.z);
   const aim = ray(xr, hit);
   assert.equal(xr.updatePointer(0, ...aim, false).intersection.object.userData.tactile.node.id, 'top');
   model.update('front', { enabled: false });
@@ -62,6 +67,7 @@ test('XR continues captured sliders beyond the plane bounds and shares state wit
   const node = model.get('test');
   const slider = xr.views.get(node).slider;
   const { group, style } = slider.hit.view;
+  assert.equal(slider.hit.view.labels[0].mesh.position.z, 10.2);
   const idleScale = slider.handle.scale.toArray();
   const pressedScale = idleScale.map((size, index) => index < 2 ? size * 1.2 : size);
   const idleColor = new THREE.Color(style.accent);

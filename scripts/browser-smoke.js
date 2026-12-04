@@ -126,10 +126,24 @@ try {
     xr.updatePointer('controller', origin, forward, false);
     const unchecked = control.getAttribute('aria-checked') === 'false' &&
       box.textContent === '' && !button.checkmark.mesh.visible;
+    const quality = new UIModel({ id: 'quality', type: 'slider', label: 'Graphics quality', values: ['Low', 'High'] });
+    const qualityXR = new XRRenderer(quality, THREE);
+    const qualityLabel = qualityXR.views.get(quality.root).labels[0];
+    const canvas = qualityLabel.material.map.image;
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const firstInk = pixels.findIndex((channel, index) => index % 4 === 3 && channel > 0);
+    const lastInk = pixels.findLastIndex((channel, index) => index % 4 === 3 && channel > 0);
+    const rowBytes = canvas.width * 4;
+    const labelRaster = qualityLabel.material.alphaTest === 0 &&
+      /^(700|bold) /.test(ctx.font) &&
+      canvas.width === Math.ceil(qualityLabel.width * 3) &&
+      firstInk >= rowBytes && lastInk < pixels.length - rowBytes;
+    qualityXR.dispose();
     html.dispose();
     xr.dispose();
-    return [layout, initiallyEmpty, selected, unchecked, target.childElementCount];
-  })()`), [true, true, true, true, 0]);
+    return [layout, initiallyEmpty, selected, unchecked, labelRaster, target.childElementCount];
+  })()`), [true, true, true, true, true, 0]);
   console.log('Chrome smoke passed: mouse activation and cancellation, slider capture and commit, programmatic values, visibility, radio keyboard, 360px layout, touch, reset, cross-renderer synchronization and disposal.');
 } finally {
   socket?.close();

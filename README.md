@@ -53,6 +53,8 @@ A slider with `min` and `max` is continuous. Add `step` for numeric snapping. Fo
 
 Panels and stacks accept `width`, `height`, `padding`, `gap`, `direction`, `alignX`, and `alignY`. Direction defaults to vertical. Alignment accepts `start`, `center`, and `end`, along with `stretch` across the stack. A child with `expand: true` takes a share of the available main-axis space. Spacers use `size`, optional explicit dimensions, or `flexible: true`. Panels use `label` for their title and support `background: false` and `border: false`.
 
+In WebXR, nesting controls in stacks or panels keeps them on the same plane. Panel backgrounds sit behind the controls.
+
 ### Change state and handle events
 
 ```js

@@ -65,7 +65,7 @@ export class XRRenderer {
     return mesh;
   }
   text(parent, x, y, z, width, height, size, align = 'center') {
-    const material = new this.THREE.MeshBasicMaterial({ transparent: true, alphaTest: .08, depthWrite: false, toneMapped: false });
+    const material = new this.THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
     const mesh = new this.THREE.Mesh(this.plane, material);
     mesh.position.set(x, y, z);
     mesh.scale.set(Math.max(1, width), Math.max(1, height), 1);
@@ -85,13 +85,13 @@ export class XRRenderer {
     let cached = this.textures.get(key);
     if (!cached) {
       const canvas = this.createCanvas();
-      const scale = Math.min(2, 2048 / Math.max(width, height, 1));
+      const scale = Math.min(3, 2048 / Math.max(width, height, 1));
       canvas.width = Math.max(1, Math.ceil(width * scale));
       canvas.height = Math.max(1, Math.ceil(height * scale));
       const ctx = canvas.getContext('2d');
       ctx.scale(scale, scale);
       ctx.fillStyle = color;
-      ctx.font = size + 'px system-ui, sans-serif';
+      ctx.font = '700 ' + size + 'px system-ui, sans-serif';
       ctx.textAlign = align;
       ctx.textBaseline = 'middle';
       const lines = String(value).split('\n');
@@ -137,14 +137,16 @@ export class XRRenderer {
     this.solid(group, x, y, -style.depth / 2, width, height, style.depth, style.border);
     const face = this.solid(moving, 0, 0, style.depth / 2, width - 2, height - 2, style.depth, style.surface);
     const checkbox = view.node.type === 'checkbox';
-    const z = style.depth + .15;
+    // Keep the face and caption distinguishable in each XR eye's depth buffer.
+    const captionZ = style.depth + 1;
+    const labelZ = captionZ + .01 / this.unit;
     const inset = Math.min(8, width / 8);
     const size = Math.max(1, Math.min(view.fontSize * 1.2, height - 4, width / 2));
     const reserved = checkbox ? size + 2 * inset : 0;
     const label = checkbox
-      ? this.text(moving, -reserved / 2, 0, z, width - 2 * inset - reserved, height, view.fontSize, 'left')
-      : this.text(moving, 0, 0, z, width - 12, height, view.fontSize);
-    const hit = this.surface(view, x, y, style.depth + .3, width, height, option?.value);
+      ? this.text(moving, -reserved / 2, 0, labelZ, width - 2 * inset - reserved, height, view.fontSize, 'left')
+      : this.text(moving, 0, 0, labelZ, width - 12, height, view.fontSize);
+    const hit = this.surface(view, x, y, captionZ + .15, width, height, option?.value);
     const button = { hit, moving, face, label, option };
     if (checkbox) {
       if (!this.checkboxOutline) {
@@ -156,11 +158,11 @@ export class XRRenderer {
       }
       const right = width / 2 - inset - size / 2;
       const outline = new this.THREE.Mesh(this.checkboxOutline, this.material(style.accent));
-      outline.position.set(right, 0, z);
+      outline.position.set(right, 0, captionZ);
       outline.scale.setScalar(size);
       moving.add(outline);
       button.outline = outline;
-      button.checkmark = this.text(moving, right, 0, z, size, height, size * .84);
+      button.checkmark = this.text(moving, right, 0, captionZ, size, height, size * .84);
     }
     view.buttons.push(button);
   }
@@ -168,20 +170,24 @@ export class XRRenderer {
     const { x, y, width, height, title } = rect;
     const style = styleFor(node, this.theme, 'xr');
     const fontSize = node.fontSize ?? style.fontSize;
-    const layer = this.views.get(node.parent)?.layer + 1 || 0;
+    const parent = this.views.get(node.parent);
+    const panelDepth = parent ? parent.panelDepth + Number(parent.node.type === 'panel') : 0;
     const group = new this.THREE.Group();
-    group.position.set(x + width / 2, -y - height / 2, layer * (this.theme.depth + 1));
+    group.position.set(x + width / 2, -y - height / 2, 0);
     this.content.add(group);
-    const view = { node, layer, group, style, fontSize, buttons: [], labels: [] };
+    const view = { node, panelDepth, group, style, fontSize, buttons: [], labels: [] };
     this.views.set(node, view);
-    const label = (...args) => {
-      const text = this.text(group, ...args);
+    const label = (x, y, z, ...args) => {
+      const text = this.text(group, x, y, z + .01 / this.unit, ...args);
       view.labels.push(text);
       return text;
     };
     if (node.type === 'panel') {
-      if (node.border !== false) this.solid(group, 0, 0, -3, width + 2, height + 2, 4, style.border);
-      if (node.background !== false) this.solid(group, 0, 0, -1, width, height, 2, style.panel);
+      // Each panel backs its children without shifting the shared control plane.
+      const borderFront = -2 / (2 * panelDepth + 1);
+      const backgroundFront = -2 / (2 * panelDepth + 2);
+      if (node.border !== false) this.solid(group, 0, 0, borderFront - 2, width + 2, height + 2, 4, style.border);
+      if (node.background !== false) this.solid(group, 0, 0, backgroundFront - 1, width, height, 2, style.panel);
       if (title) label(0, height / 2 - (node.padding ?? style.padding) - title / 2, .25, width - 14, title, fontSize * 1.2);
     }
     if (node.type === 'label') {

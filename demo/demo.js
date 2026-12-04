@@ -21,7 +21,7 @@ const model = new UIModel({ type: 'stack', id: 'demo', children: [
     { type: 'label', id: 'status', label: 'Ready', width: 540, height: 28, fontSize: 16 },
     { type: 'stack', id: 'sliders', direction: 'horizontal', alignY: 'start', padding: 0, gap: 12, children: [
       { type: 'stack', id: 'ranges', padding: 0, expand: true, alignX: 'stretch', children: [
-        slider('volume', 'Volume', { min: 0, max: 100, value: initial.volume, format: value => value.toFixed(0) + '%' }),
+        slider('volume', 'Volume', { min: 0, max: 100, step: 1, value: initial.volume, format: value => value + '%' }),
         slider('height', 'Table height', { min: .6, max: 1.2, step: .05, value: initial.height, format: value => value.toFixed(2) + ' m' })
       ] },
       { type: 'stack', id: 'choices', padding: 0, expand: true, alignX: 'stretch', children: [
