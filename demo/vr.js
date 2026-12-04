@@ -1,10 +1,15 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import { XRRenderer } from '../versions/current/index.js';
+import { createLocomotion } from './locomotion.js';
 
 export function prepareVR(model) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#10191d');
   const camera = new THREE.PerspectiveCamera(65, 1, .03, 30);
+  const rig = new THREE.Group();
+  rig.add(camera);
+  scene.add(rig);
+  const moveRig = createLocomotion(THREE, rig);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local');
@@ -31,7 +36,8 @@ export function prepareVR(model) {
     controller.add(beam);
     const marker = new THREE.Mesh(markerGeometry, markerColor);
     marker.visible = false;
-    scene.add(controller, marker);
+    rig.add(controller);
+    scene.add(marker);
     const pointer = { id, controller, positions, marker, pressed: false, connected: false };
     controller.addEventListener('connected', () => { pointer.connected = true; });
     controller.addEventListener('selectstart', () => { pointer.pressed = true; });
@@ -43,9 +49,10 @@ export function prepareVR(model) {
     return pointer;
   });
   let previous;
-  function frame(time) {
+  function frame(time, xrFrame) {
     const delta = previous == null ? 0 : Math.min(.1, (time - previous) / 1000);
     previous = time;
+    moveRig(delta, xrFrame, renderer.xr.getReferenceSpace());
     for (const ui of interfaces) ui.tick(delta);
     for (const { id, controller, positions, marker, pressed, connected } of controllers) {
       if (!connected) continue;
@@ -68,6 +75,8 @@ export function prepareVR(model) {
     session.addEventListener('end', () => {
       renderer.setAnimationLoop(null);
       previous = undefined;
+      rig.position.set(0, 0, 0);
+      rig.quaternion.identity();
       for (const pointer of controllers) {
         pointer.connected = pointer.pressed = pointer.marker.visible = false;
         for (const ui of interfaces) ui.removePointer(pointer.id);

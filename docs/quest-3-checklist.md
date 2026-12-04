@@ -6,6 +6,7 @@ Device validation is pending. Record the headset/browser version, refresh rate, 
 | --- | --- |
 | Open the Pages URL in Quest Browser and enter VR | The demo enters immersive VR, the panel is near eye level, and both controllers display a beam and contact marker. |
 | Aim from seated and standing positions, including oblique angles | Text, numbers, labels, and selected or disabled states are distinguishable. Near/far limits and target sizes feel comfortable. |
+| Walk around the panel with the left thumbstick and turn with the right | Movement follows the horizontal viewing direction, turning stays centered on the headset, and controller beams still hit controls after moving. |
 | Click **Ping** and the standalone button with each controller | The face depresses without the contact plane shifting. Each valid release produces one activation. |
 | Press **Ping**, leave, reenter while held, then release | Depression ends on leaving. The reentry and release produce zero activations. |
 | Start the press away from a control, then aim onto it and release | No activation. |

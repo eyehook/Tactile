@@ -128,6 +128,8 @@ try {
       caption.getBoundingClientRect().right < box.getBoundingClientRect().left &&
       getComputedStyle(box).borderRadius === '0px' &&
       button.label.align === 'left' &&
+      button.label.mesh.position.z === button.outline.position.z &&
+      button.checkmark.mesh.position.z === button.outline.position.z &&
       Math.abs(button.label.mesh.position.x - button.label.width / 2 + button.hit.mesh.scale.x / 2 - 12) < 1e-8 &&
       Math.abs(button.hit.mesh.scale.x / 2 - button.outline.position.x - button.outline.scale.x / 2 - 12) < 1e-8;
     const accentOutline = () => getComputedStyle(box).borderTopColor === 'rgb(112, 224, 189)' &&
@@ -167,7 +169,8 @@ try {
       Math.abs(near.hit.mesh.scale.x / 2 + near.ring.position.x - near.ring.scale.x / 2 - 12) < 1e-8 &&
       Math.abs(near.hit.mesh.scale.x / 2 - near.label.mesh.position.x - near.label.width / 2 - 12) < 1e-8 &&
       [near, far].every(({ ring, dot, label }) =>
-        ring.position.z === label.mesh.position.z && dot.position.z === label.mesh.position.z);
+        ring.position.z === label.mesh.position.z && dot.position.z === label.mesh.position.z) &&
+      near.label.mesh.position.z === button.outline.position.z;
     radio.setValue('mode', 'Far');
     const farSelected = near.ring.visible && !near.dot.visible && far.ring.visible && far.dot.visible;
     radioXR.dispose();

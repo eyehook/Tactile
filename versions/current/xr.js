@@ -5,6 +5,7 @@ const liveKeys = new Set(['value', 'format', 'enabled', 'onActivate', 'onCommit'
 const textCanvas = () => document.createElement('canvas');
 const thumbWidth = 18;
 const thumbHeight = 18;
+const faceLabelGap = 1;
 
 function square(path, half) {
   path.moveTo(-half, -half);
@@ -181,15 +182,14 @@ export class XRRenderer {
     const checkbox = view.node.type === 'checkbox';
     const radio = view.node.type === 'radio';
     // Keep the face and caption distinguishable in each XR eye's depth buffer.
-    const captionZ = style.depth + 1;
-    const labelZ = captionZ + .01 / this.unit;
+    const captionZ = style.depth + faceLabelGap;
     const inset = Math.min(12, width / 8);
     const size = Math.max(1, Math.min(view.fontSize * 1.2, height - 4, width / 2));
     const reserved = size + (radio ? Math.min(4, inset) : Math.min(16, width / 4));
     const label = checkbox || radio
-      ? this.text(moving, (radio ? 1 : -1) * reserved / 2, 0, labelZ,
+      ? this.text(moving, (radio ? 1 : -1) * reserved / 2, 0, captionZ,
         width - 2 * inset - reserved, height, view.fontSize, 'left')
-      : this.text(moving, 0, 0, labelZ, width - 12, height, view.fontSize);
+      : this.text(moving, 0, 0, captionZ, width - 12, height, view.fontSize);
     const hit = this.surface(view, x, y, captionZ + .15, width, height, option?.value);
     const button = { hit, moving, base, face, label, option };
     if (checkbox) {
@@ -215,7 +215,7 @@ export class XRRenderer {
       const left = -width / 2 + inset + size / 2;
       for (const part of ['ring', 'dot']) {
         const mark = new this.THREE.Mesh(this.radioGeometry[part], this.material(style.text));
-        mark.position.set(left, 0, labelZ);
+        mark.position.set(left, 0, captionZ);
         mark.scale.setScalar(size);
         moving.add(mark);
         button[part] = mark;
@@ -234,8 +234,9 @@ export class XRRenderer {
     this.content.add(group);
     const view = { node, panelDepth, group, style, fontSize, buttons: [], labels: [] };
     this.views.set(node, view);
+    const labelLift = node.type === 'slider' ? 0 : .01 / this.unit;
     const label = (x, y, z, ...args) => {
-      const text = this.text(group, x, y, z + .01 / this.unit, ...args);
+      const text = this.text(group, x, y, z + labelLift, ...args);
       view.labels.push(text);
       return text;
     };
@@ -281,8 +282,8 @@ export class XRRenderer {
       const hoverColor = new this.THREE.Color(style.accent).lerp(new this.THREE.Color(0xffffff), .25);
       const labelHeight = Math.max(1, height - 2 * padding - thumbHeight);
       // Text drawing reserves two units at each edge of its canvas.
-      label(0, thumbHeight / 2, .2, innerWidth + 4, labelHeight, fontSize, 'left');
-      label(0, thumbHeight / 2, .25, innerWidth + 4, labelHeight, fontSize, 'right');
+      label(0, thumbHeight / 2, faceLabelGap, innerWidth + 4, labelHeight, fontSize, 'left');
+      label(0, thumbHeight / 2, faceLabelGap, innerWidth + 4, labelHeight, fontSize, 'right');
       const hit = this.surface(view, 0, 0, style.depth + .3, width, height);
       hit.track = widthOfTrack;
       view.slider = { background, handle, hoverColor: '#' + hoverColor.getHexString(), track: widthOfTrack, hit };

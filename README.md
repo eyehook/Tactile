@@ -10,6 +10,8 @@ On macOS, connect and unlock your Quest over USB and accept the USB debugging pr
 
 For GitHub Pages, select **Settings → Pages → Deploy from a branch** and choose the branch containing the milestone and **/ (root)**. Open the Pages URL that GitHub displays. The root serves the demo and `versions/current/` serves the published modules. All internal module and asset URLs are relative to the repository path.
 
+In VR, use the left thumbstick to walk and strafe relative to where you look. Use the right thumbstick to turn smoothly. Full deflection moves at 5 m/s or turns at 90°/s.
+
 ## Import a release
 
 Use the actual GitHub Pages owner and case-sensitive repository name in the URL.

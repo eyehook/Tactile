@@ -25,7 +25,7 @@ test('XR transformed button hit plane stays still while the physical face depres
     mesh.geometry.computeBoundingBox();
   }
   assert.equal(button.base.geometry.boundingBox.max.x - button.face.geometry.boundingBox.max.x, 3);
-  assert.equal(button.label.mesh.position.z, button.hit.view.style.depth + 11);
+  assert.equal(button.label.mesh.position.z, button.hit.view.style.depth + 1);
   const aim = ray(xr, button.hit);
   const before = xr.updatePointer('left', ...aim, false).intersection.point.clone();
   const highlight = button.face.material;
@@ -76,7 +76,9 @@ test('XR continues captured sliders beyond the plane bounds and shares state wit
   const node = model.get('test');
   const slider = xr.views.get(node).slider;
   const { group, style } = slider.hit.view;
-  assert.equal(slider.hit.view.labels[0].mesh.position.z, 10.2);
+  for (const { mesh } of slider.hit.view.labels) {
+    assert.equal(mesh.position.z - slider.background.position.z, 1);
+  }
   const idleScale = slider.handle.scale.toArray();
   const pressedScale = idleScale.map((size, index) => index < 2 ? size * 1.2 : size);
   const idleColor = new THREE.Color(style.accent);

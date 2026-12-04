@@ -1,14 +1,11 @@
 # Tactile handoff
 
-Last updated December 3, 2026. Branch `main`. This push updates the demo to 0.1.23.
+Last updated December 4, 2026. Branch `main`. This push updates the demo to 0.1.28.
 
 ## Changes in this push
 
-- WebXR sliders have optional rounded backgrounds, even padding, and wider rounded thumbs.
-- WebXR buttons use rounded bases and inset faces. They keep the hover color while pressed.
-- Radio options use a hollow ring and a solid selection dot in both renderers. In VR the ring and label share a plane, and radio options and checkboxes have more side padding.
-- The web checkbox and radio group fill the panel width. WebXR text textures rasterize at up to four times the design resolution.
-- Potential garbage collection sources and reuse options are documented below for future Quest profiling.
+- The VR demo supports smooth left-stick walking and strafing at up to 5 m/s and right-stick turning at up to 90°/s. Turning pivots around the headset.
+- VR button, radio, and checkbox labels sit one design unit above their faces. Radio rings, selection dots, and checkbox indicators share the plane of their labels. Slider names and values use the same gap above the slider background.
 
 ## Current state
 
@@ -20,6 +17,7 @@ Last updated December 3, 2026. Branch `main`. This push updates the demo to 0.1.
 
 ## Verification to date
 
+- For 0.1.28, all 14 Node tests and the Chrome smoke test passed. Tests covered locomotion speeds, the headset pivot, and label depth. The release snapshot matched `src/`. The user approved the slider label depth visually. Full on-device locomotion verification remains pending.
 - For 0.1.23, all 13 Node tests and the Chrome smoke test passed. The release snapshot matched `src/`. The user reported that the wider, rounded slider thumb looked good in VR.
 - All 12 Node tests and the Chrome smoke test passed for 0.1.11. Checks covered coplanar nesting, bold text rasterization, and the home page version. The release snapshot matched `src/`.
 - The user confirmed on Quest that moving labels forward stopped the left-eye flicker while dragging Volume. They reported improved lettering with the higher-resolution texture and again with bold text.
